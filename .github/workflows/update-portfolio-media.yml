@@ -1,0 +1,43 @@
+name: Sync portfolio media
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/update-portfolio-media.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download and verify media
+        run: |
+          set -euo pipefail
+          curl -fsSL 'https://aka.doubaocdn.com/s/UBEplYFXHk' -o awards/images/cert-3dds.jpg
+          curl -fsSL 'https://aka.doubaocdn.com/s/45MTVDCBQI' -o 'docs/罗攀-机械工程师简历.pdf'
+          curl -fsSL 'https://aka.doubaocdn.com/s/FZCZyxlMMb' -o manufacturing/images/fdm-multicolor-demo.mp4
+          curl -fsSL 'https://aka.doubaocdn.com/s/0Rlf5Lhu6J' -o manufacturing/images/fdm-multicolor-demo.gif
+          printf '%s  %s\n' \
+            'fac3b6555aab870be9f9d849153d3fbfe99ce7bc28d9c04ede9497c593afc63b' 'awards/images/cert-3dds.jpg' \
+            '586b556aaf3a6c73d85bf01dee1a1d4c74ca78792073434e38ae76506bf3b5d9' 'docs/罗攀-机械工程师简历.pdf' \
+            'e4acd7425c5a7871e2fe53fda2026a28416e36618f86febe8705bc29afc44549' 'manufacturing/images/fdm-multicolor-demo.mp4' \
+            'f7c4f763c7e23c24e152480615a1275ef9424d9ebddcbad89fe9debd2ca9fd17' 'manufacturing/images/fdm-multicolor-demo.gif' \
+            | sha256sum -c -
+      - name: Commit media
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add awards/images/cert-3dds.jpg 'docs/罗攀-机械工程师简历.pdf' manufacturing/images/fdm-multicolor-demo.mp4 manufacturing/images/fdm-multicolor-demo.gif
+          if git diff --cached --quiet; then
+            echo 'No media changes'
+            exit 0
+          fi
+          git commit -m '上传 3D 打印演示视频、新版简历与 2026 三维大赛证书'
+          git push origin main
